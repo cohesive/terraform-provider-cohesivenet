@@ -20,6 +20,7 @@ func resourceLicenseUpgrade() *schema.Resource {
 				Type:        schema.TypeString,
 				Optional:    true,
 				ForceNew:    true,
+				Sensitive:   true,
 				Description: "License upgrade file path",
 			},
 			"clientpack_ips": &schema.Schema{

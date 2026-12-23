@@ -142,8 +142,9 @@ func resourceVns3Config() *schema.Resource {
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"token": &schema.Schema{
-							Type:     schema.TypeString,
-							Required: true,
+							Type:      schema.TypeString,
+							Required:  true,
+							Sensitive: true,
 						},
 						"source": &schema.Schema{
 							Type:     schema.TypeString,
@@ -161,16 +162,19 @@ func resourceVns3Config() *schema.Resource {
 			"topology_checksum": &schema.Schema{
 				Type:        schema.TypeString,
 				Computed:    true,
+				Sensitive:   true,
 				Description: "Checksum",
 			},
 			"keyset_checksum": &schema.Schema{
 				Type:        schema.TypeString,
 				Computed:    true,
+				Sensitive:   true,
 				Description: "Keyset checksum",
 			},
 			"token": &schema.Schema{
 				Type:        schema.TypeString,
 				Computed:    true,
+				Sensitive:   true,
 				Description: "Token",
 			},
 			"new_auth_set": &schema.Schema{
@@ -315,19 +319,16 @@ func setVns3AuthProps(ctx context.Context, d *schema.ResourceData, m interface{}
 
 	adminUiRequest := cn.NewUpdateAdminUISettingsRequest()
 	shouldUpdateUi := false
-	vns3.Log.Debug(fmt.Sprintf("should change ui pass: %+v", d.HasChange("new_ui_password")))
 	if (d.HasChange("new_ui_password") && newUIPassword != "") || (action == "create" && newUIPassword != "") {
 		adminUiRequest.SetAdminPassword(newUIPassword)
 		shouldUpdateUi = true
 	}
 
-	vns3.Log.Debug(fmt.Sprintf("should change ui username: %+v", d.HasChange("new_ui_username")))
 	if d.HasChange("new_ui_username") && newUIUsername != "" || (action == "create" && newUIUsername != "") {
 		adminUiRequest.SetAdminUsername(newUIUsername)
 		shouldUpdateUi = true
 	}
 
-	vns3.Log.Debug(fmt.Sprintf("should update ui : %+v", shouldUpdateUi))
 	if shouldUpdateUi {
 		vns3.Log.Debug("Setting new UI authentication")
 		uiApiRequest := vns3.ConfigurationApi.PutUpdateAdminUiRequest(ctx)
@@ -338,7 +339,6 @@ func setVns3AuthProps(ctx context.Context, d *schema.ResourceData, m interface{}
 		}
 	}
 
-	vns3.Log.Debug(fmt.Sprintf("should update new_api_password : %+v", d.HasChange("new_api_password")))
 	if d.HasChange("new_api_password") && newAPIPassword != "" || (action == "create" && newAPIPassword != "") {
 		vns3.Log.Debug("Setting new API authentication")
 		updatePassword := cn.NewUpdatePasswordRequest()
@@ -363,7 +363,6 @@ func setVns3AuthProps(ctx context.Context, d *schema.ResourceData, m interface{}
 		}
 	}
 
-	vns3.Log.Debug(fmt.Sprintf("should update generate_token : %+v", d.HasChange("generate_token")))
 	if d.HasChange("generate_token") && createToken || (action == "create" && createToken) {
 		vns3.Log.Debug("Generating new API token")
 		hasLifetime := tokenLifetime != 0
@@ -425,7 +424,6 @@ func resourceConfigCreate(ctx context.Context, d *schema.ResourceData, m interfa
 	}
 
 	// Begin configuration
-	vns3.Log.Debug(fmt.Sprintf("keysetparams config %+v", keysetParams))
 	keysetSource, hasSource := keysetParams["source"]
 	hasSource = hasSource && keysetSource != ""
 	_licenseFile, hasLicense := d.GetOk("license_file")
@@ -458,9 +456,10 @@ func resourceConfigCreate(ctx context.Context, d *schema.ResourceData, m interfa
 			vns3.Log.Error(fmt.Sprintf("VNS3 Setup error: %+v", setupErr))
 			return diag.FromErr(fmt.Errorf("VNS3 Setup error: %+v", setupErr))
 		} else {
-			c := *configDetail
-			d, _ := c.MarshalJSON()
-			vns3.Log.Info(fmt.Sprintf("VNS3 Setup success %+v", string(d)))
+			// Log only non-sensitive fields; the full response contains secrets.
+			rc := configDetail.GetResponse()
+			vns3.Log.Info(fmt.Sprintf("VNS3 Setup success public_ipaddress=%s topology_name=%s vns3_version=%s",
+				rc.GetPublicIpaddress(), rc.GetTopologyName(), rc.GetVns3Version()))
 		}
 
 	} else {

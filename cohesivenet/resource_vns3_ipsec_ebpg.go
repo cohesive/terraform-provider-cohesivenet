@@ -72,6 +72,7 @@ func resourceEbgp() *schema.Resource {
 						"bgp_password": &schema.Schema{
 							Type:        schema.TypeString,
 							Optional:    true,
+							Sensitive:   true,
 							Description: "Password for BGP, if required",
 						},
 						"add_network_distance": &schema.Schema{

@@ -58,6 +58,7 @@ func resourceEndpoints() *schema.Resource {
 						"secret": &schema.Schema{
 							Type:        schema.TypeString,
 							Required:    true,
+							Sensitive:   true,
 							Description: "Pre-shared key for IPSec connection",
 						},
 						"pfs": &schema.Schema{
