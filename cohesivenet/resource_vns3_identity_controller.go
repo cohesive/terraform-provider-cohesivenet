@@ -55,6 +55,7 @@ func resourceIdentityController() *schema.Resource {
 				Type:        schema.TypeString,
 				Optional:    true,
 				ForceNew:    true,
+				Sensitive:   true,
 				Description: "Secret",
 			},
 			"redirect_uri": &schema.Schema{

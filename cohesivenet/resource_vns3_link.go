@@ -2,10 +2,10 @@ package cohesivenet
 
 import (
 	"context"
-	"time"
-	"strings"
 	"fmt"
 	"strconv"
+	"strings"
+	"time"
 
 	cn "github.com/cohesive/cohesivenet-client-go/cohesivenet"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -25,9 +25,9 @@ func resourceLink() *schema.Resource {
 				Computed: true,
 			},
 			"vns3": &schema.Schema{
-				Type:     schema.TypeSet,
-				MaxItems: 1,
-				Optional: true,
+				Type:       schema.TypeSet,
+				MaxItems:   1,
+				Optional:   true,
 				Deprecated: vns3BlockDeprecation,
 				Elem: &schema.Resource{
 					Schema: getVns3AuthSchema(),
@@ -53,6 +53,7 @@ func resourceLink() *schema.Resource {
 				Type:        schema.TypeString,
 				Required:    true,
 				ForceNew:    true,
+				Sensitive:   true,
 				Description: "Link conf (wireguard or openvpn)",
 			},
 			"policies": &schema.Schema{
@@ -90,7 +91,6 @@ func resourceLinkCreate(ctx context.Context, d *schema.ResourceData, m interface
 	// Warning or errors can be collected in a slice type
 	var diags diag.Diagnostics
 
-
 	vns3, clienterror := getVns3Client(ctx, d, m)
 	if clienterror != nil {
 		return diag.FromErr(clienterror)
@@ -100,8 +100,8 @@ func resourceLinkCreate(ctx context.Context, d *schema.ResourceData, m interface
 	linkName := d.Get("name").(string)
 	linkConf := d.Get("conf").(string)
 
-    newLink := cn.NewCreateLinkRequest(linkId, linkName)
-    newLink.SetConf(linkConf)
+	newLink := cn.NewCreateLinkRequest(linkId, linkName)
+	newLink.SetConf(linkConf)
 	linkDescription, hasDescription := d.Get("description").(string)
 	if hasDescription {
 		newLink.SetDescription(linkDescription)
@@ -113,8 +113,9 @@ func resourceLinkCreate(ctx context.Context, d *schema.ResourceData, m interface
 		newLink.SetPolicies(policiesList)
 	}
 
-    reqJson, _ := newLink.MarshalJSON()
-    vns3.Log.Debug(fmt.Sprintf("Creating link with request: %+v", string(reqJson)))
+	// Log only non-sensitive fields;
+	vns3.Log.Debug(fmt.Sprintf("Creating link: id=%d name=%q description=%q",
+		newLink.GetId(), newLink.GetName(), newLink.GetDescription()))
 
 	apiRequest := vns3.OverlayNetworkApi.CreateLinkRequest(ctx)
 	apiRequest = apiRequest.CreateLinkRequest(*newLink)
