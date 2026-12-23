@@ -36,6 +36,7 @@ func dataSourceConfig() *schema.Resource {
 						"topology_checksum": &schema.Schema{
 							Type:        schema.TypeString,
 							Computed:    true,
+							Sensitive:   true,
 							Description: "Topology checksum of VNS3 network",
 						},
 						"vns3_version": &schema.Schema{
@@ -81,6 +82,7 @@ func dataSourceConfig() *schema.Resource {
 						"security_token": &schema.Schema{
 							Type:        schema.TypeString,
 							Computed:    true,
+							Sensitive:   true,
 							Description: "Token used to create VNS3 certficates",
 						},
 					},
